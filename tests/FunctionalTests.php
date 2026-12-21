@@ -11,7 +11,6 @@ use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Dev\FunctionalTest;
 use SilverStripe\Security\DefaultAdminService;
-use Symbiote\Multisites\Multisites;
 
 /**
  *	The misdirection specific functional testing.
@@ -60,8 +59,8 @@ class FunctionalTests extends FunctionalTest
 
             // This is required to support multiple sites.
 
-            $this->logInAs(DefaultAdminService::findOrCreateDefaultAdmin());
-            $parentID = ClassInfo::exists(Multisites::class) ? Multisites::inst()->getCurrentSiteId() : 0;
+            $this->logInAs(DefaultAdminService::create()->findOrCreateDefaultAdmin());
+            $parentID = 0;
 
             // Instantiate pages to use.
 
@@ -86,8 +85,8 @@ class FunctionalTests extends FunctionalTest
         // Determine whether the enforce misdirection is functioning correctly.
 
         $response = $this->get('wrong/page');
-        $this->assertEquals($response->getStatusCode(), 301);
-        $this->assertEquals($response->getHeader('Location'), '/correct/page');
+        $this->assertEquals(301, $response->getStatusCode());
+        $this->assertEquals('/correct/page', $response->getHeader('Location'));
 
         // The CMS module needs to be present to test page behaviour.
 
@@ -100,8 +99,8 @@ class FunctionalTests extends FunctionalTest
             // Determine whether the page is now matched.
 
             $response = $this->get('wrong/page');
-            $this->assertEquals($response->getStatusCode(), 200);
-            $this->assertEquals($response->getHeader('Location'), null);
+            $this->assertEquals(200, $response->getStatusCode());
+            $this->assertEquals(null, $response->getHeader('Location'));
 
             // Instantiate a fallback to use.
 
@@ -118,8 +117,8 @@ class FunctionalTests extends FunctionalTest
             // Determine whether the fallback is matched.
 
             $response = $this->get('wrong/page');
-            $this->assertEquals($response->getStatusCode(), 303);
-            $this->assertEquals($response->getHeader('Location'), '/wrong/?misdirected=1');
+            $this->assertEquals(303, $response->getStatusCode());
+            $this->assertEquals('/wrong/?misdirected=1', $response->getHeader('Location'));
         } else {
 
             // The database needs to be cleaned up to prevent further testing conflict.
@@ -136,8 +135,8 @@ class FunctionalTests extends FunctionalTest
         // Determine whether the director rule is matched.
 
         $response = $this->get('wrong/page');
-        $this->assertEquals($response->getStatusCode(), 200);
-        $this->assertEquals($response->getHeader('Location'), null);
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertEquals(null, $response->getHeader('Location'));
     }
 
 }

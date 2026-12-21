@@ -16,7 +16,7 @@ class MisdirectionTesting implements GridField_HTMLProvider
      *	Render the URL input and test button.
      */
 
-    public function getHTMLFragments($gridfield)
+    public function getHTMLFragments($gridField)
     {
 
         return [

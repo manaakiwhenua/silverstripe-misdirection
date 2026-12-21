@@ -10,6 +10,7 @@
 
 namespace nglasl\misdirection;
 
+use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
@@ -132,7 +133,7 @@ class MisDirectionRequestProcessor implements HTTPMiddleware
 
                 // Retrieve the appropriate page not found response.
 
-                (ClassInfo::exists(SiteTree::class) && ($page = ErrorPage::response_for(404))) ? $response->setBody($page->getBody()) : $response->setBody('No URL was matched!');
+                (ClassInfo::exists('SilverStripe\ErrorPage\ErrorPage') && ($page = SilverStripe\ErrorPage\ErrorPage::response_for(404))) ? $response->setBody($page->getBody()) : $response->setBody('No URL was matched!');
             }
 
         }

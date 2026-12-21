@@ -4,11 +4,12 @@ namespace nglasl\misdirection;
 
 use SilverStripe\Admin\ModelAdmin;
 use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\HTTPResponse_Exception;
 use SilverStripe\Forms\GridField\GridFieldSortableHeader;
-use SilverStripe\Security\Permission;
 
 /**
  *	@author Nathan Glasl <nathan@symbiote.com.au>
+ * @mixin \nglasl\misdirection\MisdirectionAdminTestingExtension
  */
 class MisdirectionAdmin extends ModelAdmin
 {
@@ -29,10 +30,10 @@ class MisdirectionAdmin extends ModelAdmin
     /**
      *	Update the custom summary fields to be sortable.
      */
-    public function getEditForm($ID = null, $fields = null)
+    public function getEditForm($id = null, $fields = null)
     {
 
-        $form = parent::getEditForm($ID, $fields);
+        $form = parent::getEditForm($id, $fields);
         $gridfield = $form->Fields()->fieldByName($this->sanitiseClassName($this->modelClass));
         $gridfield->getConfig()->getComponentByType(GridFieldSortableHeader::class)->setFieldSorting([
             'RedirectTypeSummary' => 'RedirectType'
@@ -48,7 +49,8 @@ class MisdirectionAdmin extends ModelAdmin
      *	Retrieve the JSON link mapping recursion stack for the testing interface.
      *
      *	@URLparameter map <{TEST_URL}> string
-     *	@return JSON
+     *	@return false|string JSON
+     *  @throws HTTPResponse_Exception
      */
     public function getMappingChain()
     {

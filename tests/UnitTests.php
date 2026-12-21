@@ -5,10 +5,9 @@ namespace nglasl\misdirection\tests;
 use nglasl\misdirection\LinkMapping;
 use nglasl\misdirection\MisdirectionService;
 use SilverStripe\Control\HTTPRequest;
-use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Config\Config;
+use SilverStripe\Core\Validation\ValidationException;
 use SilverStripe\Dev\SapphireTest;
-use Symbiote\Multisites\Multisites;
 
 /**
  *	The misdirection specific unit testing.
@@ -21,7 +20,8 @@ class UnitTests extends SapphireTest
     protected $usesDatabase = true;
 
     /**
-     *	The test to ensure the simple link mappings are functioning correctly.
+     *    The test to ensure the simple link mappings are functioning correctly.
+     * @throws ValidationException
      */
 
     public function testSimpleLinkMappings()
@@ -54,9 +54,9 @@ class UnitTests extends SapphireTest
         $testing = true;
         $service = singleton(MisdirectionService::class);
         $chain = $service->getMappingByRequest($request, $testing);
-        $this->assertEquals(count($chain), 2);
+        $this->assertCount(2, $chain);
         $match = end($chain);
-        $this->assertEquals($match['LinkMapping']->getLink(), '/correct/page');
+        $this->assertEquals('/correct/page', $match['LinkMapping']->getLink());
 
         // Update the link mapping and request (to the equivalent of includes hostname).
 
@@ -68,9 +68,9 @@ class UnitTests extends SapphireTest
         // Determine whether the simple link mappings are functioning correctly.
 
         $chain = $service->getMappingByRequest($request, $testing);
-        $this->assertEquals(count($chain), 2);
+        $this->assertCount(2, $chain);
         $match = end($chain);
-        $this->assertEquals($match['LinkMapping']->getLink(), '/correct/page');
+        $this->assertEquals('/correct/page', $match['LinkMapping']->getLink());
     }
 
     /**
@@ -93,11 +93,12 @@ class UnitTests extends SapphireTest
 
         // Determine whether the regular expression replacement is correct.
 
-        $this->assertEquals($mapping->getLink(), ClassInfo::exists(Multisites::class) ? 'https://www.correct.com/page?misdirected=1' : 'https://www.correct.com/page');
+        $this->assertEquals($mapping->getLink(), false ? 'https://www.correct.com/page?misdirected=1' : 'https://www.correct.com/page');
     }
 
     /**
-     *	The test to ensure the regular expression link mappings are functioning correctly.
+     *    The test to ensure the regular expression link mappings are functioning correctly.
+     * @throws ValidationException
      */
 
     public function testRegularExpressionLinkMappings()
@@ -130,9 +131,9 @@ class UnitTests extends SapphireTest
         $testing = true;
         $service = singleton(MisdirectionService::class);
         $chain = $service->getMappingByRequest($request, $testing);
-        $this->assertEquals(count($chain), 2);
+        $this->assertCount(2, $chain);
         $match = end($chain);
-        $this->assertEquals($match['LinkMapping']->getLink(), '/correct/page');
+        $this->assertEquals('/correct/page', $match['LinkMapping']->getLink());
 
         // Update the link mapping and request (to the equivalent of includes hostname).
 
@@ -144,13 +145,14 @@ class UnitTests extends SapphireTest
         // Determine whether the regular expression link mappings are functioning correctly.
 
         $chain = $service->getMappingByRequest($request, $testing);
-        $this->assertEquals(count($chain), 2);
+        $this->assertCount(2, $chain);
         $match = end($chain);
-        $this->assertEquals($match['LinkMapping']->getLink(), '/correct/page');
+        $this->assertEquals('/correct/page', $match['LinkMapping']->getLink());
     }
 
     /**
-     *	The test to ensure the link mapping priority is correct.
+     *    The test to ensure the link mapping priority is correct.
+     * @throws ValidationException
      */
 
     public function testMappingPriority()
@@ -184,7 +186,7 @@ class UnitTests extends SapphireTest
         $testing = true;
         $service = singleton(MisdirectionService::class);
         $chain = $service->getMappingByRequest($request, $testing);
-        $this->assertEquals(count($chain), 1);
+        $this->assertCount(1, $chain);
         $match = end($chain);
         $this->assertEquals($match['LinkMapping']->ID, $first->ID);
 
@@ -195,7 +197,7 @@ class UnitTests extends SapphireTest
         // Determine whether the link mapping most recently created is matched.
 
         $chain = $service->getMappingByRequest($request, $testing);
-        $this->assertEquals(count($chain), 1);
+        $this->assertCount(1, $chain);
         $match = end($chain);
         $this->assertEquals($match['LinkMapping']->ID, $second->ID);
 
@@ -207,7 +209,7 @@ class UnitTests extends SapphireTest
         // Determine whether the link mapping first created is matched.
 
         $chain = $service->getMappingByRequest($request, $testing);
-        $this->assertEquals(count($chain), 1);
+        $this->assertCount(1, $chain);
         $match = end($chain);
         $this->assertEquals($match['LinkMapping']->ID, $first->ID);
     }

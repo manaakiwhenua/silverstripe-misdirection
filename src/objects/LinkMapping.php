@@ -22,8 +22,16 @@ use SilverStripe\View\Requirements;
 /**
  *	Simple and regular expression link redirection definitions.
  *	@author Nathan Glasl <nathan@symbiote.com.au>
+ * @property ?string $LinkType
+ * @property ?string $MappedLink
+ * @property bool $IncludesHostname
+ * @property int $Priority
+ * @property ?string $RedirectType
+ * @property ?string $RedirectLink
+ * @property int $RedirectPageID
+ * @property int $ResponseCode
+ * @property ?string $HostnameRestriction
  */
-
 class LinkMapping extends DataObject
 {
 

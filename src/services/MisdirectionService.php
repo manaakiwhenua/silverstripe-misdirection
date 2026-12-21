@@ -9,9 +9,8 @@ use SilverStripe\Control\HTTP;
 use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Convert;
-use SilverStripe\ORM\ArrayList;
+use SilverStripe\ORM\DataList;
 use SilverStripe\SiteConfig\SiteConfig;
-use Symbiote\Multisites\Multisites;
 
 /**
  *	Handles the link mapping recursion to return the eventual result, while providing any additional functionality required by the module.
@@ -45,7 +44,7 @@ class MisdirectionService
     {
 
         $URL = trim($URL ?? '', '/?!"#$%&\'()*+,-.@:;<=>[\\]^_`{|}~');
-        return preg_match('%^(?:(?:https?|ftp)://)(?:\S+(?::\S*)?@|\d{1,3}(?:\.\d{1,3}){3}|(?:(?:[a-z\d\x{00a1}-\x{ffff}]+-?)*[a-z\d\x{00a1}-\x{ffff}]+)(?:\.(?:[a-z\d\x{00a1}-\x{ffff}]+-?)*[a-z\d\x{00a1}-\x{ffff}]+)*(?:\.[a-z\x{00a1}-\x{ffff}]{2,6}))(?::\d+)?(?:[^\s]*)?$%iu', $URL);
+        return preg_match('%^(?:https?|ftp)://(?:\S+(?::\S*)?@|\d{1,3}(?:\.\d{1,3}){3}|(?:[a-z\d\x{00a1}-\x{ffff}]+-?)*[a-z\d\x{00a1}-\x{ffff}]+(?:\.(?:[a-z\d\x{00a1}-\x{ffff}]+-?)*[a-z\d\x{00a1}-\x{ffff}]+)*\.[a-z\x{00a1}-\x{ffff}]{2,6})(?::\d+)?(?:[^\s]*)?$%iu', $URL);
     }
 
     /**
@@ -53,7 +52,7 @@ class MisdirectionService
      *
      *	@parameter <{REQUEST}> http request
      *	@parameter <{RETURN_STACK}> boolean
-     *	@return link mapping
+     *	@return DataList<LinkMapping>|array mapping
      */
 
     public function getMappingByRequest($request, $testing = false)
@@ -84,7 +83,7 @@ class MisdirectionService
      *
      *	@parameter <{URL}> string
      *	@parameter <{HOSTNAME}> string
-     *	@return link mapping
+     *	@return ?LinkMapping mapping
      */
 
     public function getMapping($URL, $host = null)
@@ -100,7 +99,7 @@ class MisdirectionService
 
         // Enforce any hostname restriction that may have been defined.
 
-        if (is_null($host) && Controller::has_curr() && ($controller = Controller::curr())) {
+        if (is_null($host) && Controller::curr() instanceof Controller && ($controller = Controller::curr())) {
             $host = $controller->getRequest()->getHeader('Host');
         }
         $temporary = $host;
@@ -117,7 +116,7 @@ class MisdirectionService
         // Determine the remaining regular expression matching, as this is inconsistent from the database.
 
         $regex = $regex->filter('LinkType', 'Regular Expression');
-        $filtered = ArrayList::create();
+        $filtered = \SilverStripe\Model\List\ArrayList::create();
         foreach ($regex as $match) {
             if ((!$match->IncludesHostname && preg_match("%{$match->MappedLink}%", $URL)) || ($match->IncludesHostname && preg_match("%{$match->MappedLink}%", "{$host}/{$URL}"))) {
                 $filtered->push($match);
@@ -180,7 +179,7 @@ class MisdirectionService
      *	@parameter <{LINK_MAPPING}> link mapping
      *	@parameter <{HOSTNAME}> string
      *	@parameter <{RETURN_STACK}> boolean
-     *	@return link mapping/array
+     *	@return DataList<LinkMapping>|array mapping/array
      */
 
     public function getRecursiveMapping($map, $host = null, $testing = false)
@@ -276,19 +275,7 @@ class MisdirectionService
                 $responseCode = $config->FallbackResponseCode;
             }
 
-            // This is required to support multiple sites.
-
-            if (ClassInfo::exists(Multisites::class) && ($parent = Multisites::inst()->getCurrentSite())) {
-                $parentID = $parent->ID;
-                if ($parent->Fallback) {
-                    $applicableRule = $parent->Fallback;
-                    $nearestParent = $thisPage = Director::baseURL();
-                    $toURL = $parent->FallbackLink;
-                    $responseCode = $parent->FallbackResponseCode;
-                }
-            } else {
-                $parentID = 0;
-            }
+            $parentID = 0;
 
             // Determine the page specific fallback.
 
@@ -339,7 +326,7 @@ class MisdirectionService
 
                         // When appropriate, prepend the base URL to match a page redirection.
 
-                        $link = self::is_external_URL($toURL) ? (ClassInfo::exists(Multisites::class) ? HTTP::setGetVar('misdirected', true, $toURL) : $toURL) : (HTTP::setGetVar('misdirected', true, Controller::join_links(Director::baseURL(), $toURL)));
+                        $link = self::is_external_URL($toURL) ? (false ? HTTP::setGetVar('misdirected', true, $toURL) : $toURL) : (HTTP::setGetVar('misdirected', true, Controller::join_links(Director::baseURL(), $toURL)));
                         break;
                 }
                 if ($link) {
@@ -362,7 +349,7 @@ class MisdirectionService
      *	@parameter <{MAPPING_URL}> string
      *	@parameter <{MAPPING_PAGE_ID}> integer
      *	@parameter <{MAPPING_PRIORITY}> integer
-     *	@return link mapping
+     *	@return LinkMapping mapping
      */
 
     public function createPageMapping($URL, $redirectID, $priority = 1)
@@ -396,7 +383,7 @@ class MisdirectionService
      *	@parameter <{MAPPING_URL}> string
      *	@parameter <{MAPPING_REDIRECT_URL}> string
      *	@parameter <{MAPPING_PRIORITY}> integer
-     *	@return link mapping
+     *	@return LinkMapping mapping
      */
 
     public function createURLMapping($URL, $redirectURL, $priority = 1)

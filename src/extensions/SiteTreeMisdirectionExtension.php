@@ -3,21 +3,19 @@
 namespace nglasl\misdirection;
 
 use SilverStripe\CMS\Controllers\CMSPageSettingsController;
-use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Config\Config;
+use SilverStripe\Core\Extension;
 use SilverStripe\Forms\HeaderField;
 use SilverStripe\Forms\TextField;
-use SilverStripe\ORM\DataExtension;
-use SilverStripe\ORM\ValidationResult;
 
 /**
  *	This extension provides vanity mapping directly from a page, and automatically creates the appropriate link mappings when replacing the default automated URL handling.
  *	@author Nathan Glasl <nathan@symbiote.com.au>
  */
 
-class SiteTreeMisdirectionExtension extends DataExtension
+class SiteTreeMisdirectionExtension extends Extension
 {
 
     /**
@@ -52,18 +50,18 @@ class SiteTreeMisdirectionExtension extends DataExtension
         $this->owner->extend('updateSiteTreeMisdirectionExtensionSettingsFields', $fields);
     }
 
-    public function validate(ValidationResult $result)
+    public function validate(\SilverStripe\Core\Validation\ValidationResult $result)
     {
 
         // Retrieve the vanity mapping URL, where this is only possible using the POST variable.
 
-        $vanityURL = (!Controller::has_curr() || is_null($controller = Controller::curr()) || is_null($URL = $controller->getRequest()->postVar('VanityURL'))) ? $this->owner->VanityMapping()->MappedLink : $URL;
+        $vanityURL = (!\SilverStripe\Control\Controller::curr() instanceof \SilverStripe\Control\Controller || is_null($controller = Controller::curr()) || is_null($URL = $controller->getRequest()->postVar('VanityURL'))) ? $this->owner->VanityMapping()->MappedLink : $URL;
         if (!$vanityURL) {
             return $result;
         }
 
         // Determine whether another vanity mapping already exists.
-        
+
         $existing = LinkMapping::get()->filter([
             'MappedLink' => $vanityURL,
             'RedirectType' => 'Page',
@@ -74,7 +72,7 @@ class SiteTreeMisdirectionExtension extends DataExtension
         ])->first();
         if ($result->isValid() && $existing && ($page = $existing->getRedirectPage())) {
             $link = Controller::join_links(CMSPageSettingsController::singleton()->Link('show'), $page->ID);
-            $result->addError("Vanity URL <a href='{$link}' target='_blank'>already exists</a>!", ValidationResult::TYPE_ERROR, null, ValidationResult::CAST_HTML);
+            $result->addError("Vanity URL <a href='{$link}' target='_blank'>already exists</a>!", \SilverStripe\Core\Validation\ValidationResult::TYPE_ERROR, null, \SilverStripe\Core\Validation\ValidationResult::CAST_HTML);
         }
 
         // Allow extension.
@@ -89,12 +87,9 @@ class SiteTreeMisdirectionExtension extends DataExtension
 
     public function onBeforeWrite()
     {
-
-        parent::onBeforeWrite();
-
         // Retrieve the vanity mapping URL, where this is only possible using the POST variable.
 
-        $vanityURL = (!Controller::has_curr() || is_null($controller = Controller::curr()) || is_null($URL = $controller->getRequest()->postVar('VanityURL'))) ? $this->owner->VanityMapping()->MappedLink : $URL;
+        $vanityURL = (!\SilverStripe\Control\Controller::curr() instanceof \SilverStripe\Control\Controller || is_null($controller = Controller::curr()) || is_null($URL = $controller->getRequest()->postVar('VanityURL'))) ? $this->owner->VanityMapping()->MappedLink : $URL;
         $mappingExists = $this->owner->VanityMapping()->exists();
 
         // Determine whether the vanity mapping URL has been updated.
@@ -135,9 +130,6 @@ class SiteTreeMisdirectionExtension extends DataExtension
 
     public function onAfterWrite()
     {
-
-        parent::onAfterWrite();
-
         // Determine whether the default automated URL handling has been replaced.
 
         if (Config::inst()->get(MisDirectionRequestProcessor::class, 'replace_default')) {
@@ -155,10 +147,10 @@ class SiteTreeMisdirectionExtension extends DataExtension
                     // Determine the page URL.
 
                     $parentID = (isset($changed['ParentID']['before']) ? $changed['ParentID']['before'] : $this->owner->ParentID);
-                    $parent = SiteTree::get_one(SiteTree::class, "SiteTree.ID = {$parentID}");
+                    $parent = \SilverStripe\CMS\Model\SiteTree::get()->setUseCache(true)->filter("SiteTree.ID = {$parentID}")->first();
                     while ($parent) {
                         $URL = Controller::join_links($parent->URLSegment, $URL);
-                        $parent = SiteTree::get_one(SiteTree::class, "SiteTree.ID = {$parent->ParentID}");
+                        $parent = \SilverStripe\CMS\Model\SiteTree::get()->setUseCache(true)->filter("SiteTree.ID = {$parent->ParentID}")->first();
                     }
 
                     // Instantiate a link mapping for this page.
@@ -186,9 +178,6 @@ class SiteTreeMisdirectionExtension extends DataExtension
 
     public function onAfterDelete()
     {
-
-        parent::onAfterDelete();
-
         // Determine whether this page has been completely removed.
 
         if (Config::inst()->get(MisDirectionRequestProcessor::class, 'replace_default') && !$this->owner->isPublished() && !$this->owner->isOnDraft()) {
