@@ -5,9 +5,9 @@ namespace nglasl\misdirection;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
-use SilverStripe\Control\HTTP;
 use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Config\Config;
+use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Forms\CheckboxField;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\FieldGroup;
@@ -18,7 +18,6 @@ use SilverStripe\Forms\TreeDropdownField;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\Security\Permission;
 use SilverStripe\View\Requirements;
-use Symbiote\Multisites\Multisites;
 
 /**
  *	Simple and regular expression link redirection definitions.
@@ -292,7 +291,7 @@ class LinkMapping extends DataObject
         return $fields;
     }
 
-    public function validate()
+    public function validate(): ValidationResult
     {
 
         $result = parent::validate();
@@ -332,7 +331,7 @@ class LinkMapping extends DataObject
     /**
      *	Retrieve the page associated with this link mapping redirection.
      *
-     *	@return site tree
+     *	@return ?SiteTree tree
      */
 
     public function getRedirectPage()
@@ -370,7 +369,7 @@ class LinkMapping extends DataObject
 
                 $prepended = Controller::join_links(Director::baseURL(), $link);
                 if (MisdirectionService::is_external_URL($link)) {
-                    return ClassInfo::exists(Multisites::class) ? HTTP::setGetVar('misdirected', true, $link) : $link;
+                    return $link;
                 }
 
                 // This is needed, otherwise infinitely recursive mappings won't be detected in advance.
